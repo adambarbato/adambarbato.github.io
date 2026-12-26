@@ -41,15 +41,25 @@ const fullTitle = title === 'Adam Barbato' ? title : `${title} — Adam Barbato`
     <link rel="manifest" href="/site.webmanifest" />
     <script is:inline>
       (function () {
-        try {
-          const saved = localStorage.getItem('site-theme');
-          if (saved === 'dark' || saved === 'light') {
-            document.documentElement.dataset.theme = saved;
-            return;
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        function getPreference() {
+          try {
+            const saved = localStorage.getItem('site-theme');
+            if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+          } catch {}
+          return 'system';
+        }
+        function applyTheme(pref) {
+          const resolved = pref === 'system' ? (mq.matches ? 'dark' : 'light') : pref;
+          document.documentElement.dataset.themePreference = pref;
+          document.documentElement.dataset.theme = resolved;
+        }
+        applyTheme(getPreference());
+        mq.addEventListener('change', function () {
+          if ((document.documentElement.dataset.themePreference || 'system') === 'system') {
+            applyTheme('system');
           }
-        } catch {}
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+        });
       })();
     </script>
   </head>

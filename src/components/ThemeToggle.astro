@@ -5,54 +5,116 @@ interface Props {
 const { compact = false } = Astro.props;
 ---
 
-<button
-  type="button"
-  class:list={['ds-btn-ghost theme-toggle-btn', compact ? 'px-2' : 'px-2.5']}
-  aria-label="Toggle color theme"
-  title="Toggle light / dark theme"
+<div
+  class:list={['theme-switcher inline-flex items-center rounded-full p-0.5', compact ? 'gap-0' : 'gap-0.5']}
+  style="background-color: var(--ds-background-recessed); box-shadow: var(--ds-shadow-border);"
+  role="radiogroup"
+  aria-label="Color theme"
 >
-  <svg class="sun-icon hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="4"></circle>
-    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-  </svg>
-  <svg class="moon-icon hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-  </svg>
-</button>
+  <button
+    type="button"
+    role="radio"
+    aria-checked="true"
+    data-theme-option="system"
+    aria-label="Use computer theme preference"
+    title="System (computer preference)"
+    class="theme-opt ds-focusable inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-colors"
+  >
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="20" height="14" x="2" y="3" rx="2" />
+      <line x1="8" x2="16" y1="21" y2="21" />
+      <line x1="12" x2="12" y1="17" y2="21" />
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    role="radio"
+    aria-checked="false"
+    data-theme-option="light"
+    aria-label="Light theme"
+    title="Light"
+    class="theme-opt ds-focusable inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-colors"
+  >
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    role="radio"
+    aria-checked="false"
+    data-theme-option="dark"
+    aria-label="Dark theme"
+    title="Dark"
+    class="theme-opt ds-focusable inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-colors"
+  >
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
+  </button>
+</div>
+
+<style>
+  .theme-opt {
+    color: var(--ds-text-muted);
+  }
+  .theme-opt:hover {
+    color: var(--ds-text-primary);
+  }
+  .theme-opt[aria-checked='true'] {
+    background-color: var(--ds-background-100);
+    color: var(--ds-text-primary);
+    box-shadow: var(--ds-shadow-border);
+  }
+</style>
 
 <script is:inline>
   (function () {
-    function applyIcons() {
-      const isDark = document.documentElement.dataset.theme === 'dark';
-      document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
-        const sun = btn.querySelector('.sun-icon');
-        const moon = btn.querySelector('.moon-icon');
-        if (sun) sun.classList.toggle('hidden', !isDark);
-        if (moon) moon.classList.toggle('hidden', isDark);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyPreference(pref) {
+      const resolved = pref === 'system' ? (mq.matches ? 'dark' : 'light') : pref;
+      document.documentElement.dataset.themePreference = pref;
+      document.documentElement.dataset.theme = resolved;
+      try {
+        if (pref === 'system') {
+          localStorage.removeItem('site-theme');
+        } else {
+          localStorage.setItem('site-theme', pref);
+        }
+      } catch {}
+      syncButtons(pref);
+    }
+
+    function syncButtons(activePref) {
+      document.querySelectorAll('.theme-opt[data-theme-option]').forEach((btn) => {
+        const opt = btn.getAttribute('data-theme-option');
+        btn.setAttribute('aria-checked', opt === activePref ? 'true' : 'false');
       });
     }
 
-    function bindToggles() {
-      document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+    function bindSwitcher() {
+      const current = document.documentElement.dataset.themePreference || 'system';
+      syncButtons(current);
+
+      document.querySelectorAll('.theme-opt[data-theme-option]').forEach((btn) => {
         if (btn.dataset.bound === 'true') return;
         btn.dataset.bound = 'true';
         btn.addEventListener('click', () => {
-          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-          document.documentElement.dataset.theme = next;
-          try {
-            localStorage.setItem('site-theme', next);
-          } catch {}
-          applyIcons();
+          const pref = btn.getAttribute('data-theme-option') || 'system';
+          applyPreference(pref);
         });
       });
-      applyIcons();
     }
 
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bindToggles);
+      document.addEventListener('DOMContentLoaded', bindSwitcher);
     } else {
-      bindToggles();
+      bindSwitcher();
     }
-    document.addEventListener('astro:after-swap', bindToggles);
+    document.addEventListener('astro:after-swap', bindSwitcher);
   })();
 </script>
