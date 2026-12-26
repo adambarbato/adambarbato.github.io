@@ -1,0 +1,133 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BenchmarkExplorer from '../../components/islands/BenchmarkExplorer';
+import { SECTIONS } from '../../config/site';
+
+const benchmarks = (await getCollection('benchmarks')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+const featured = benchmarks[0];
+
+const formatDate = (d: Date) =>
+  d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+---
+
+<BaseLayout title="ML Benchmarks" description="Overview of ML model benchmarks, reproducible eval harnesses, and interactive results." noindex={!SECTIONS.benchmarks}>
+  <div class="mb-10">
+    <h1 class="mb-2 text-[36px] font-semibold leading-[1.1] tracking-[-0.045em] sm:text-[42px]">
+      ML Benchmarks
+    </h1>
+    <p class="m-0 max-w-[640px] text-[15.5px]" style="color: var(--ds-text-secondary);">
+      Evaluations I've designed to measure practical model reliability across tool use, refactoring, and long-context grounding. Explore interactively below or dive into any suite's methodology and raw harness.
+    </p>
+  </div>
+
+  <!-- Featured Interactive Explorer Island -->
+  {featured && (
+    <section class="mb-10">
+      <div class="mb-3 flex items-baseline justify-between gap-2">
+        <span class="font-mono text-[12px]" style="color: var(--ds-text-muted);">
+          FEATURED SUITE · {featured.data.taskCount} TASKS
+        </span>
+        <a href={`/benchmarks/${featured.id}/`} class="ds-link font-mono text-[12px]">
+          Full write-up →
+        </a>
+      </div>
+      <BenchmarkExplorer
+        client:visible
+        title={featured.data.title}
+        metricLabel={featured.data.metricLabel}
+        models={featured.data.models}
+      />
+    </section>
+  )}
+
+  <!-- All Benchmark Suites -->
+  <section class="space-y-4">
+    <h2 class="m-0 text-[14px] font-medium tracking-[-0.02em]" style="color: var(--ds-text-secondary);">
+      All Benchmark Suites
+    </h2>
+
+    {benchmarks.map((bench) => {
+      const sorted = [...bench.data.models].sort((a, b) => b.score - a.score);
+      return (
+        <article class="ds-card-interactive p-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="m-0 text-[18px] font-semibold tracking-[-0.025em]">
+              <a
+                href={`/benchmarks/${bench.id}/`}
+                class="ds-focusable rounded no-underline hover:underline"
+                style="color: var(--ds-text-primary); text-underline-offset: 4px;"
+              >
+                {bench.data.title}
+              </a>
+            </h3>
+            <div class="flex items-center gap-2 font-mono text-[12px]" style="color: var(--ds-text-muted);">
+              <span>{bench.data.category}</span>
+              <span>·</span>
+              <span>{bench.data.taskCount} tasks</span>
+              <span>·</span>
+              <span>{formatDate(bench.data.updatedDate)}</span>
+            </div>
+          </div>
+
+          <p class="mt-2 mb-4 text-[14px] leading-[1.6]" style="color: var(--ds-text-secondary);">
+            {bench.data.summary}
+          </p>
+
+          <div class="mb-4 space-y-2.5">
+            {sorted.slice(0, 3).map((m) => (
+              <div class="grid grid-cols-1 gap-1.5 text-[12.5px] sm:grid-cols-[175px_1fr_56px] sm:items-center sm:gap-3">
+                <div class="flex items-center justify-between gap-2 sm:block">
+                  <span class="truncate font-mono" style="color: var(--ds-text-primary);">{m.name}</span>
+                  <span class="font-mono font-medium sm:hidden">{m.score.toFixed(1)}%</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full" style="background-color: var(--ds-background-recessed);">
+                  <div
+                    class="h-full rounded-full"
+                    style={`width: ${m.score}%; background-color: var(--ds-text-primary);`}
+                  />
+                </div>
+                <span class="hidden text-right font-mono font-medium sm:block">{m.score.toFixed(1)}%</span>
+              </div>
+            ))}
+          </div>
+
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 pt-3.5 text-[13px]"
+            style="box-shadow: 0 -1px 0 0 rgba(128, 128, 128, 0.12);"
+          >
+            <a href={`/benchmarks/${bench.id}/`} class="ds-link font-medium">
+              Interactive results &amp; methodology →
+            </a>
+            <div class="flex items-center gap-3 font-mono text-[12px]">
+              {bench.data.repoUrl && (
+                <a
+                  href={bench.data.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  class="no-underline hover:underline"
+                  style="color: var(--ds-text-secondary);"
+                >
+                  Harness Repo ↗
+                </a>
+              )}
+              {bench.data.externalUrl && (
+                <a
+                  href={bench.data.externalUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  class="ds-link"
+                >
+                  External Leaderboard ↗
+                </a>
+              )}
+            </div>
+          </div>
+        </article>
+      );
+    })}
+  </section>
+</BaseLayout>

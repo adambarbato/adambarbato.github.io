@@ -1,0 +1,239 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SECTIONS } from '../config/site';
+
+const posts = SECTIONS.blog
+  ? (await getCollection('blog', ({ data }) => !data.draft)).sort(
+      (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+    )
+  : [];
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+const benchmarks = SECTIONS.benchmarks
+  ? (await getCollection('benchmarks')).sort((a, b) => a.data.order - b.data.order)
+  : [];
+
+const wikiEntries = SECTIONS.wiki
+  ? (await getCollection('wiki')).sort(
+      (a, b) => b.data.updatedDate.valueOf() - a.data.updatedDate.valueOf()
+    )
+  : [];
+
+const hasSecondaryHighlights = SECTIONS.blog || SECTIONS.benchmarks || SECTIONS.wiki;
+const hasRightHighlights = SECTIONS.benchmarks || SECTIONS.wiki;
+
+const formatDate = (d: Date) =>
+  d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+---
+
+<BaseLayout title="Adam Barbato">
+  <!-- Editorial Hero Intro -->
+  <section class="mb-12 flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-8">
+    <img
+      src="/AdamProfilePic.webp"
+      alt="Adam Barbato"
+      width="104"
+      height="104"
+      class="h-[96px] w-[96px] shrink-0 rounded-full object-cover sm:h-[104px] sm:w-[104px]"
+      style="box-shadow: var(--ds-shadow-border-small);"
+    />
+    <div class="min-w-0">
+      <h1 class="mb-2.5 text-[34px] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-[42px]">
+        Hello, I'm Adam Barbato.
+      </h1>
+      <p class="mb-4 max-w-[580px] text-[15.5px] leading-[1.6]" style="color: var(--ds-text-secondary);">
+        Software engineer, manager, and occasional writer. I build developer tools, computer-vision &amp; ML tooling, and interactive experiments.
+      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        {SECTIONS.blog ? (
+          <a href="/blog/" class="ds-btn-primary">Read the Blog</a>
+        ) : (
+          <a href="/projects/" class="ds-btn-primary">View Projects</a>
+        )}
+        {SECTIONS.benchmarks && (
+          <a href="/benchmarks/" class="ds-btn-secondary">ML Benchmarks</a>
+        )}
+        {SECTIONS.wiki && (
+          <a href="/wiki/" class="ds-btn-secondary">Personal Wiki</a>
+        )}
+        <a
+          href="https://github.com/adambarbato"
+          target="_blank"
+          rel="noreferrer"
+          class="ds-btn-secondary"
+        >
+          GitHub ↗
+        </a>
+        <a
+          href="https://linkedin.com/in/adambarbato"
+          target="_blank"
+          rel="noreferrer"
+          class="ds-btn-ghost"
+        >
+          LinkedIn ↗
+        </a>
+        <a href="mailto:adambbarbato@gmail.com" class="ds-btn-ghost">
+          Email ↗
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Optional Editorial Highlights (automatically reappears when Blog/Wiki/Benchmarks are enabled) -->
+  {hasSecondaryHighlights && (
+    <section
+      class:list={[
+        'mb-10 grid grid-cols-1 gap-6',
+        SECTIONS.blog && hasRightHighlights ? 'md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : '',
+      ]}
+    >
+      {SECTIONS.blog && (
+        <div class="ds-card min-w-0 p-5 sm:p-6">
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <h2 class="m-0 text-[14px] font-medium tracking-[-0.02em]" style="color: var(--ds-text-primary);">
+              Recent Writing
+            </h2>
+            <a href="/blog/" class="ds-link font-mono text-[12px]">All posts →</a>
+          </div>
+
+          <ul class="m-0 list-none divide-y divide-black/[0.06] p-0 dark:divide-white/[0.08]">
+            {posts.slice(0, 4).map((post) => (
+              <li class="py-3 first:pt-0 last:pb-0">
+                <a
+                  href={`/blog/${post.id}/`}
+                  class="ds-focusable group block min-w-0 rounded-[6px] no-underline"
+                >
+                  <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                    <span
+                      class="text-[14.5px] font-medium group-hover:underline"
+                      style="color: var(--ds-text-primary); text-underline-offset: 3px;"
+                    >
+                      {post.data.title}
+                    </span>
+                    <span class="shrink-0 font-mono text-[11.5px]" style="color: var(--ds-text-muted);">
+                      {formatDate(post.data.pubDate)}
+                    </span>
+                  </div>
+                  <div class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]" style="color: var(--ds-text-secondary);">
+                    {post.data.interactive && (
+                      <span class="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px]" style="color: var(--ds-blue);">
+                        <span class="ds-dot" style="background-color: var(--ds-blue);" />
+                        React Island
+                      </span>
+                    )}
+                    <span class="line-clamp-1">{post.data.description}</span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {hasRightHighlights && (
+        <div class="flex min-w-0 flex-col gap-6">
+          {SECTIONS.benchmarks && (
+            <div class="ds-card min-w-0 p-5 sm:p-6">
+              <div class="mb-4 flex items-center justify-between gap-2">
+                <h2 class="m-0 text-[14px] font-medium tracking-[-0.02em]">ML Benchmarks</h2>
+                <a href="/benchmarks/" class="ds-link font-mono text-[12px]">Explore →</a>
+              </div>
+              <div class="space-y-3">
+                {benchmarks.slice(0, 2).map((b) => {
+                  const top = [...b.data.models].sort((x, y) => y.score - x.score)[0];
+                  return (
+                    <a
+                      href={`/benchmarks/${b.id}/`}
+                      class="ds-focusable group block rounded-[6px] p-2 -mx-2 no-underline hover:bg-[var(--ds-background-200)]"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[14px] font-medium group-hover:underline" style="color: var(--ds-text-primary); text-underline-offset: 3px;">
+                          {b.data.title}
+                        </span>
+                        <span class="font-mono text-[12px] font-medium" style="color: var(--ds-text-primary);">
+                          {top.score.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div class="mt-1.5 h-1.5 overflow-hidden rounded-full" style="background-color: var(--ds-background-recessed);">
+                        <div class="h-full rounded-full" style={`width: ${top.score}%; background-color: var(--ds-text-primary);`} />
+                      </div>
+                      <div class="mt-1 flex justify-between font-mono text-[11px]" style="color: var(--ds-text-muted);">
+                        <span>{b.data.taskCount} tasks</span>
+                        <span>Top: {top.name}</span>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {SECTIONS.wiki && (
+            <div class="ds-card min-w-0 p-5 sm:p-6">
+              <div class="mb-3 flex items-center justify-between gap-2">
+                <h2 class="m-0 text-[14px] font-medium tracking-[-0.02em]">Personal Wiki</h2>
+                <a href="/wiki/" class="ds-link font-mono text-[12px]">Browse →</a>
+              </div>
+              <ul class="m-0 list-none space-y-2 p-0">
+                {wikiEntries.slice(0, 3).map((entry) => (
+                  <li>
+                    <a
+                      href={`/wiki/${entry.id}/`}
+                      class="ds-focusable flex items-baseline justify-between gap-2 rounded text-[13.5px] no-underline hover:underline"
+                      style="color: var(--ds-text-primary); text-underline-offset: 3px;"
+                    >
+                      <span>{entry.data.title}</span>
+                      <span class="shrink-0 font-mono text-[11px]" style="color: var(--ds-text-muted);">
+                        {entry.data.section}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )}
+
+  <!-- Projects Section (2x2 grid showing all 4 pinned GitHub projects cleanly) -->
+  <section>
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="m-0 text-[14px] font-medium tracking-[-0.02em]">Selected Projects</h2>
+      <a href="/projects/" class="ds-link font-mono text-[12px]">All projects →</a>
+    </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {projects.map((project) => (
+        <a
+          href={`/projects/${project.id}/`}
+          class="ds-card-interactive ds-focusable flex min-w-0 flex-col justify-between p-5 no-underline"
+        >
+          <div>
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="text-[15.5px] font-semibold tracking-[-0.02em]" style="color: var(--ds-text-primary);">
+                {project.data.title}
+              </span>
+              <span class="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px]" style="color: var(--ds-text-secondary);">
+                <span class="ds-dot" style={`background-color: var(--ds-status-${project.data.statusColor});`} />
+                {project.data.status}
+              </span>
+            </div>
+            <p class="m-0 text-[13.5px] leading-[1.58]" style="color: var(--ds-text-secondary);">
+              {project.data.tagline}
+            </p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            {project.data.stack.slice(0, 4).map((tech) => (
+              <span class="ds-pill font-mono text-[11px]">{tech}</span>
+            ))}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

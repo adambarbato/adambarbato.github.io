@@ -1,22 +1,25 @@
-# [My Personal Site](https://adambarbato.github.io)
+# [adambarbato.dev](https://adambarbato.dev)
 
-Install dependencies:
+Personal portfolio, reverse-chronological blog, multi-level collapsible wiki, projects showcase, and ML benchmarks hub—built with **Astro**, **React Islands**, **MDX**, and **Tailwind CSS v4**.
 
-```shell
-brew install git
-brew install go
-brew install hugo
-```
-
-Serve locally:
+## Local Development
 
 ```shell
-hugo server 
-hugo server --buildDrafts 
+bun install
+bun run dev
 ```
 
-## Resources
+Build for production:
 
-Based on [Hugo](https://gohugo.io) and [Hextra](https://github.com/imfing/hextra)
+```shell
+bun run build
+bun run preview
+```
 
-Examples based on the [Hextra example site](https://imfing.github.io/hextra/blog/) and its [GitHub](https://github.com/imfing/hextra/tree/main/exampleSite)
+## Sections
+
+- `/` — Home intro & highlights
+- `/blog/` — Reverse-chronological blog (`src/content/blog/`) with clickable posts & React Islands
+- `/wiki/` — Multi-level collapsible personal wiki (`src/content/wiki/`)
+- `/projects/` — Projects overview (`src/content/projects/`)
+- `/benchmarks/` — ML model benchmarks & interactive comparison islands (`src/content/benchmarks/`)

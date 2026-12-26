@@ -1,0 +1,423 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: 'Geist Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, 'Roboto Mono', Menlo, monospace;
+}
+
+/* =========================================================================
+   Vercel DESIGN.md Token System (Light & Dark)
+   ========================================================================= */
+:root,
+:root[data-theme='light'] {
+  --ds-background-100: #ffffff;
+  --ds-background-200: #fafafa;
+  --ds-background-recessed: #f2f2f2;
+  --ds-background-hover: #ebebeb;
+
+  --ds-text-primary: #171717;
+  --ds-text-secondary: #4d4d4d;
+  --ds-text-muted: #8f8f8f;
+
+  --ds-blue: #0072f5;
+  --ds-focus-color: #0072f5;
+  --ds-focus-input: #005fcc;
+
+  /* Status indicator dots (10px dots only — never large fills) */
+  --ds-status-blue: #0062d1;
+  --ds-status-cyan: #52aeff;
+  --ds-status-teal: #067a6e;
+  --ds-status-green: #45a557;
+  --ds-status-orange: #ff990a;
+  --ds-status-red: #e5484d;
+  --ds-status-purple: #7820bc;
+
+  /* Shadow-as-border elevation scale */
+  --ds-shadow-border-base: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --ds-shadow-background-border: 0 0 0 1px var(--ds-background-200);
+  --ds-shadow-border: var(--ds-shadow-border-base);
+  --ds-shadow-border-small: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 2px rgba(0, 0, 0, 0.04);
+  --ds-shadow-border-medium: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 2px rgba(0, 0, 0, 0.04), 0 8px 8px -8px rgba(0, 0, 0, 0.04);
+  --ds-shadow-menu: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.02), 0 4px 8px -4px rgba(0, 0, 0, 0.04), 0 16px 24px -8px rgba(0, 0, 0, 0.06);
+  --ds-focus-ring: 0 0 0 2px var(--ds-background-100), 0 0 0 4px var(--ds-focus-color);
+  --header-border-bottom: 0 1px 0 0 rgba(0, 0, 0, 0.1);
+  --header-bg: rgba(250, 250, 250, 0.86);
+
+  --geist-radius: 6px;
+  --geist-card-radius: 12px;
+  --geist-page-width: 1120px;
+  --geist-header-height: 64px;
+  --ds-motion-swift: cubic-bezier(0.175, 0.885, 0.32, 1.1);
+}
+
+:root[data-theme='dark'] {
+  --ds-background-100: #111111;
+  --ds-background-200: #0a0a0a;
+  --ds-background-recessed: #1a1a1a;
+  --ds-background-hover: #222222;
+
+  --ds-text-primary: #ededed;
+  --ds-text-secondary: #a1a1a1;
+  --ds-text-muted: #737373;
+
+  --ds-blue: #52aeff;
+  --ds-focus-color: #52aeff;
+  --ds-focus-input: #52aeff;
+
+  --ds-status-blue: #52aeff;
+  --ds-status-cyan: #52aeff;
+  --ds-status-teal: #45dec5;
+  --ds-status-green: #6cda75;
+  --ds-status-orange: #ff990a;
+  --ds-status-red: #e5484d;
+  --ds-status-purple: #bf89ec;
+
+  --ds-shadow-border-base: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --ds-shadow-background-border: 0 0 0 1px var(--ds-background-200);
+  --ds-shadow-border: var(--ds-shadow-border-base);
+  --ds-shadow-border-small: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.35);
+  --ds-shadow-border-medium: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
+  --ds-shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 28px rgba(0, 0, 0, 0.6);
+  --ds-focus-ring: 0 0 0 2px var(--ds-background-200), 0 0 0 4px var(--ds-focus-color);
+  --header-border-bottom: 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  --header-bg: rgba(10, 10, 10, 0.86);
+}
+
+/* =========================================================================
+   Base Reset & Editorial + Vercel Typography (Three-Weight Rule: 400/500/600)
+   ========================================================================= */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: var(--ds-background-200);
+    color: var(--ds-text-primary);
+    font-family: var(--font-sans);
+    font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--ds-background-200);
+    color: var(--ds-text-primary);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  /* Cap font weight at 600 per Vercel Three-Weight Rule */
+  h1, h2, h3, h4, h5, h6, strong, b {
+    font-weight: 600;
+  }
+
+  code, pre, kbd, samp {
+    font-family: var(--font-mono);
+    font-feature-settings: 'liga';
+  }
+}
+
+/* =========================================================================
+   Reusable Vercel Surface & Interactive Primitives (in @layer components so
+   Tailwind @layer utilities & responsive modifiers always win cleanly)
+   ========================================================================= */
+@layer components {
+.ds-card {
+  background-color: var(--ds-background-100);
+  border-radius: var(--geist-card-radius);
+  box-shadow: var(--ds-shadow-border);
+}
+
+.ds-card-sm {
+  background-color: var(--ds-background-100);
+  border-radius: var(--geist-radius);
+  box-shadow: var(--ds-shadow-border);
+}
+
+.ds-card-interactive {
+  background-color: var(--ds-background-100);
+  border-radius: var(--geist-card-radius);
+  box-shadow: var(--ds-shadow-border);
+  transition: box-shadow 150ms ease, background-color 150ms ease;
+}
+.ds-card-interactive:hover {
+  box-shadow: var(--ds-shadow-border-medium);
+}
+
+.ds-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--geist-radius);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+}
+.ds-btn-ghost:hover {
+  background-color: var(--ds-background-hover);
+  color: var(--ds-text-primary);
+}
+.ds-btn-ghost:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+  color: var(--ds-text-primary);
+}
+.ds-btn-ghost[data-active='true'] {
+  background-color: var(--ds-background-recessed);
+  color: var(--ds-text-primary);
+  font-weight: 500;
+}
+
+.ds-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--geist-radius);
+  background-color: var(--ds-background-100);
+  color: var(--ds-text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--ds-shadow-border);
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+}
+.ds-btn-secondary:hover {
+  background-color: var(--ds-background-recessed);
+}
+.ds-btn-secondary:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+.ds-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--geist-radius);
+  background-color: var(--ds-text-primary);
+  color: var(--ds-background-100);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+}
+.ds-btn-primary:hover {
+  opacity: 0.88;
+}
+.ds-btn-primary:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+.ds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  background-color: var(--ds-background-recessed);
+  color: var(--ds-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.ds-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ds-dot-lg {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.ds-link {
+  color: var(--ds-blue);
+  text-decoration: none;
+}
+.ds-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ds-link:focus-visible {
+  outline: none;
+  border-radius: 3px;
+  box-shadow: var(--ds-focus-ring);
+}
+
+.ds-focusable:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+
+/* =========================================================================
+   Editorial Notebook Prose Typography (for Blog & Custom Wiki MDX)
+   ========================================================================= */
+.notebook-prose {
+  color: var(--ds-text-primary);
+  font-size: 15.5px;
+  line-height: 1.72;
+}
+
+.notebook-prose h1 {
+  font-size: clamp(26px, 6vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  margin: 0 0 16px;
+}
+
+.notebook-prose h2 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  margin: 36px 0 12px;
+  scroll-margin-top: 84px;
+}
+
+.notebook-prose h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  margin: 26px 0 8px;
+  scroll-margin-top: 84px;
+}
+
+.notebook-prose p {
+  margin: 0 0 18px;
+  color: var(--ds-text-primary);
+}
+
+.notebook-prose a {
+  color: var(--ds-blue);
+  text-decoration: none;
+}
+.notebook-prose a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notebook-prose ul,
+.notebook-prose ol {
+  margin: 0 0 18px;
+  padding-left: 22px;
+}
+.notebook-prose ul {
+  list-style-type: disc;
+}
+.notebook-prose ol {
+  list-style-type: decimal;
+}
+.notebook-prose li {
+  margin-bottom: 6px;
+}
+
+.notebook-prose blockquote {
+  margin: 22px 0;
+  padding: 14px 18px;
+  background-color: var(--ds-background-100);
+  border-radius: var(--geist-radius);
+  box-shadow: var(--ds-shadow-border);
+  border-left: 3px solid var(--ds-text-primary);
+  color: var(--ds-text-secondary);
+}
+.notebook-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.notebook-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  background-color: var(--ds-background-recessed);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.notebook-prose pre {
+  margin: 20px 0;
+  padding: 14px 16px;
+  border-radius: var(--geist-radius);
+  box-shadow: var(--ds-shadow-border);
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+:root[data-theme='dark'] .astro-code,
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+
+.notebook-prose table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 22px 0;
+  font-size: 14px;
+  background-color: var(--ds-background-100);
+  border-radius: var(--geist-radius);
+  box-shadow: var(--ds-shadow-border);
+}
+
+.notebook-prose img {
+  max-width: 100%;
+  height: auto;
+}
+.notebook-prose th,
+.notebook-prose td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+}
+.notebook-prose th {
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  background-color: var(--ds-background-200);
+}
+.notebook-prose tr:last-child td {
+  border-bottom: 0;
+}
+
+.notebook-prose hr {
+  border: 0;
+  height: 1px;
+  background: rgba(128, 128, 128, 0.16);
+  margin: 32px 0;
+}
+}

@@ -1,0 +1,416 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import WikiTree from '../components/WikiTree.astro';
+import { SECTIONS } from '../config/site';
+import {
+  buildWikiTree,
+  flattenWikiPages,
+  getWikiBreadcrumbs,
+  type BreadcrumbItem,
+} from '../lib/wikiTree';
+
+interface Props {
+  title: string;
+  description: string;
+  entries: CollectionEntry<'wiki'>[];
+  currentEntry?: CollectionEntry<'wiki'>;
+}
+
+const { title, description, entries, currentEntry } = Astro.props;
+
+const currentId = currentEntry?.id;
+const tree = buildWikiTree(entries, currentId);
+const flatOrdered = flattenWikiPages(tree);
+const currentIdx = currentId ? flatOrdered.findIndex((e) => e.id === currentId) : -1;
+const prevEntry = currentIdx > 0 ? flatOrdered[currentIdx - 1] : null;
+const nextEntry = currentIdx >= 0 && currentIdx < flatOrdered.length - 1 ? flatOrdered[currentIdx + 1] : null;
+
+const breadcrumbs: BreadcrumbItem[] = currentEntry ? getWikiBreadcrumbs(currentEntry) : [];
+
+const statusColors: Record<string, string> = {
+  evergreen: 'var(--ds-status-green)',
+  growing: 'var(--ds-status-blue)',
+  seedling: 'var(--ds-status-orange)',
+};
+---
+
+<BaseLayout title={title} description={description} noindex={!SECTIONS.wiki}>
+  <!-- Mobile collapsible Wiki navigation disclosure (hidden on md+) -->
+  <div class="mb-5 md:hidden">
+    <details id="mobile-wiki-drawer" class="ds-card overflow-hidden">
+      <summary
+        class="ds-focusable flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-[13.5px] font-medium select-none"
+        style="color: var(--ds-text-primary);"
+      >
+        <span class="flex min-w-0 items-center gap-2">
+          <svg
+            class="h-4 w-4 shrink-0"
+            style="color: var(--ds-text-secondary);"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h10M4 18h14" />
+          </svg>
+          <span class="truncate">Wiki Navigation</span>
+        </span>
+        <span class="shrink-0 font-mono text-[11.5px]" style="color: var(--ds-text-muted);">
+          {entries.length} pages ▾
+        </span>
+      </summary>
+      <div
+        class="px-3.5 pt-2 pb-4"
+        style="box-shadow: 0 -1px 0 0 rgba(128, 128, 128, 0.12);"
+      >
+        <div class="mb-2.5 flex items-center gap-1.5">
+          <input
+            type="search"
+            placeholder="Filter wiki..."
+            data-wiki-filter="mobile"
+            class="min-w-0 flex-1 rounded-[6px] px-2.5 py-1.5 text-[13px] outline-none"
+            style="background-color: var(--ds-background-200); color: var(--ds-text-primary); box-shadow: var(--ds-shadow-border);"
+          />
+          <button type="button" data-wiki-action="expand" data-target="mobile" class="ds-btn-ghost h-8 px-2 font-mono text-[11px]" title="Expand all levels">
+            +All
+          </button>
+          <button type="button" data-wiki-action="collapse" data-target="mobile" class="ds-btn-ghost h-8 px-2 font-mono text-[11px]" title="Collapse all levels">
+            −All
+          </button>
+        </div>
+        <nav aria-label="Mobile wiki navigation" data-wiki-tree="mobile">
+          <div class="mb-1.5">
+            <a
+              href="/wiki/"
+              class="ds-btn-ghost w-full justify-start px-2 text-[13px]"
+              data-active={!currentId ? 'true' : 'false'}
+            >
+              Overview
+            </a>
+          </div>
+          <WikiTree nodes={tree} />
+        </nav>
+      </div>
+    </details>
+  </div>
+
+  <!-- Apply persisted sidebar collapsed state immediately to avoid layout flash -->
+  <script is:inline>
+    (function () {
+      try {
+        if (localStorage.getItem('wiki-sidebar-collapsed') === 'true') {
+          document.documentElement.dataset.wikiSidebar = 'collapsed';
+        } else {
+          document.documentElement.dataset.wikiSidebar = 'expanded';
+        }
+      } catch {}
+    })();
+  </script>
+
+  <!-- Wiki 2-column grid (aligned to same 920px content width as all other pages) -->
+  <div id="wiki-layout-grid" class="wiki-layout-grid grid grid-cols-1 gap-7 md:grid-cols-[236px_minmax(0,1fr)]">
+    <!-- Desktop Sticky Left Sidebar -->
+    <aside id="wiki-desktop-sidebar" class="wiki-desktop-sidebar hidden md:sticky md:top-20 md:block md:self-start">
+      <div class="ds-card flex max-h-[calc(100vh-6.5rem)] flex-col p-3.5">
+        <div class="mb-2.5 shrink-0 space-y-2">
+          <input
+            type="search"
+            placeholder="Filter wiki notes..."
+            data-wiki-filter="desktop"
+            class="w-full rounded-[6px] px-2.5 py-1.5 text-[13px] outline-none"
+            style="background-color: var(--ds-background-200); color: var(--ds-text-primary); box-shadow: var(--ds-shadow-border);"
+          />
+          <div class="flex items-center justify-between px-1">
+            <span class="font-mono text-[11px]" style="color: var(--ds-text-muted);">
+              {entries.length} notes
+            </span>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                data-wiki-action="expand"
+                data-target="desktop"
+                class="ds-btn-ghost h-6 px-1.5 font-mono text-[11px]"
+              >
+                Expand all
+              </button>
+              <button
+                type="button"
+                data-wiki-action="collapse"
+                data-target="desktop"
+                class="ds-btn-ghost h-6 px-1.5 font-mono text-[11px]"
+              >
+                Collapse
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <nav
+          class="min-h-0 flex-1 overflow-y-auto pr-0.5"
+          aria-label="Wiki navigation"
+          data-wiki-tree="desktop"
+        >
+          <div class="mb-1.5">
+            <a
+              href="/wiki/"
+              class="ds-btn-ghost w-full justify-start px-2 text-[13px]"
+              data-active={!currentId ? 'true' : 'false'}
+            >
+              Overview
+            </a>
+          </div>
+          <WikiTree nodes={tree} />
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Wiki Content -->
+    <article class="min-w-0">
+      <!-- Inline Desktop Sidebar Toggle + Breadcrumbs row -->
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <button
+          id="desktop-sidebar-toggle"
+          type="button"
+          class="ds-btn-ghost hidden h-7 px-1.5 text-[12px] md:inline-flex"
+          aria-expanded="true"
+          aria-controls="wiki-desktop-sidebar"
+          title="Toggle wiki sidebar"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M9 3v18" />
+          </svg>
+          <span id="desktop-sidebar-toggle-label" class="sidebar-toggle-label font-mono text-[11.5px]">
+            Hide sidebar
+          </span>
+        </button>
+
+        {breadcrumbs.length > 0 && (
+          <>
+            <span class="hidden h-3.5 w-px md:inline-block" style="background-color: rgba(128, 128, 128, 0.22);" />
+            <nav class="flex flex-wrap items-center gap-1.5 font-mono text-[12px]" aria-label="Breadcrumb" style="color: var(--ds-text-muted);">
+              {breadcrumbs.map((crumb, idx) => (
+                <>
+                  {idx > 0 && <span aria-hidden="true">/</span>}
+                  {crumb.href ? (
+                    <a href={crumb.href} class="ds-link">{crumb.label}</a>
+                  ) : (
+                    <span style={idx === breadcrumbs.length - 1 ? 'color: var(--ds-text-primary);' : undefined}>
+                      {crumb.label}
+                    </span>
+                  )}
+                </>
+              ))}
+            </nav>
+          </>
+        )}
+      </div>
+
+      {currentEntry && (
+        <div class="mb-4 flex flex-wrap items-center gap-2.5 font-mono text-[12px]" style="color: var(--ds-text-muted);">
+          <span class="inline-flex items-center gap-1.5 capitalize" style="color: var(--ds-text-secondary);">
+            <span class="ds-dot" style={`background-color: ${statusColors[currentEntry.data.status]};`} />
+            {currentEntry.data.status}
+          </span>
+          <span>·</span>
+          <span>
+            Updated {currentEntry.data.updatedDate.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+          </span>
+        </div>
+      )}
+
+      <div class="notebook-prose min-w-0">
+        <slot />
+      </div>
+
+      {(prevEntry || nextEntry) && (
+        <nav
+          class="mt-12 grid grid-cols-1 gap-3 pt-6 sm:grid-cols-2 sm:gap-4"
+          style="box-shadow: 0 -1px 0 0 rgba(128, 128, 128, 0.14);"
+          aria-label="Wiki pagination"
+        >
+          {prevEntry ? (
+            <a href={`/wiki/${prevEntry.id}/`} class="ds-card-interactive ds-focusable p-4 no-underline">
+              <div class="font-mono text-[11px]" style="color: var(--ds-text-muted);">← Previous</div>
+              <div class="mt-1 text-[13.5px] font-medium" style="color: var(--ds-text-primary);">
+                {prevEntry.data.title}
+              </div>
+            </a>
+          ) : (
+            <div class="hidden sm:block" />
+          )}
+
+          {nextEntry ? (
+            <a href={`/wiki/${nextEntry.id}/`} class="ds-card-interactive ds-focusable p-4 sm:text-right no-underline">
+              <div class="font-mono text-[11px]" style="color: var(--ds-text-muted);">Next →</div>
+              <div class="mt-1 text-[13.5px] font-medium" style="color: var(--ds-text-primary);">
+                {nextEntry.data.title}
+              </div>
+            </a>
+          ) : (
+            <div class="hidden sm:block" />
+          )}
+        </nav>
+      )}
+    </article>
+  </div>
+
+  <script is:inline>
+    (function () {
+      const STORAGE_KEY = 'wiki-tree-open-state-v1';
+      const SIDEBAR_KEY = 'wiki-sidebar-collapsed';
+
+      const sidebarBtn = document.getElementById('desktop-sidebar-toggle');
+      const sidebarLabel = document.getElementById('desktop-sidebar-toggle-label');
+
+      function syncSidebarUI(collapsed) {
+        document.documentElement.dataset.wikiSidebar = collapsed ? 'collapsed' : 'expanded';
+        if (sidebarBtn) {
+          sidebarBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          sidebarBtn.setAttribute('title', collapsed ? 'Show wiki sidebar' : 'Hide wiki sidebar');
+        }
+        if (sidebarLabel) sidebarLabel.textContent = collapsed ? 'Show sidebar' : 'Hide sidebar';
+      }
+
+      if (sidebarBtn) {
+        const initiallyCollapsed = document.documentElement.dataset.wikiSidebar === 'collapsed';
+        syncSidebarUI(initiallyCollapsed);
+
+        sidebarBtn.addEventListener('click', () => {
+          const next = document.documentElement.dataset.wikiSidebar !== 'collapsed';
+          syncSidebarUI(next);
+          try {
+            localStorage.setItem(SIDEBAR_KEY, next ? 'true' : 'false');
+          } catch {}
+        });
+      }
+
+      function loadOpenState() {
+        try {
+          return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function saveOpenState(map) {
+        try {
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+        } catch {}
+      }
+
+      function initTree(scope) {
+        const nav = document.querySelector(`[data-wiki-tree="${scope}"]`);
+        const input = document.querySelector(`[data-wiki-filter="${scope}"]`);
+        if (!nav) return;
+
+        const saved = loadOpenState();
+        nav.querySelectorAll('details.wiki-details').forEach((details) => {
+          const key = details.getAttribute('data-folder-key');
+          const hasActive = details.getAttribute('data-has-active') === 'true';
+          if (hasActive) {
+            details.open = true;
+          } else if (key && typeof saved[key] === 'boolean') {
+            details.open = saved[key];
+          }
+
+          details.addEventListener('toggle', () => {
+            if (input && input.value.trim()) return;
+            const k = details.getAttribute('data-folder-key');
+            if (!k) return;
+            const current = loadOpenState();
+            current[k] = details.open;
+            saveOpenState(current);
+          });
+        });
+
+        document.querySelectorAll(`[data-wiki-action][data-target="${scope}"]`).forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const shouldOpen = btn.getAttribute('data-wiki-action') === 'expand';
+            const state = loadOpenState();
+            nav.querySelectorAll('details.wiki-details').forEach((d) => {
+              d.open = shouldOpen;
+              const k = d.getAttribute('data-folder-key');
+              if (k) state[k] = shouldOpen;
+            });
+            saveOpenState(state);
+          });
+        });
+
+        if (input) {
+          input.addEventListener('input', () => {
+            const q = input.value.trim().toLowerCase();
+            const savedState = loadOpenState();
+
+            nav.querySelectorAll('li.wiki-tree-page').forEach((li) => {
+              const haystack = li.getAttribute('data-wiki-title') || '';
+              li.style.display = !q || haystack.includes(q) ? '' : 'none';
+            });
+
+            const folders = Array.from(nav.querySelectorAll('li.wiki-tree-folder')).reverse();
+            folders.forEach((folderLi) => {
+              const details = folderLi.querySelector(':scope > details.wiki-details');
+              const key = folderLi.getAttribute('data-folder-key') || '';
+              const labelText = (details?.querySelector(':scope > summary')?.textContent || '').toLowerCase();
+
+              const hasVisibleChild = Array.from(folderLi.querySelectorAll('li.wiki-tree-page')).some(
+                (li) => li.style.display !== 'none'
+              );
+              const folderMatches = q && labelText.includes(q);
+
+              if (folderMatches) {
+                folderLi.querySelectorAll('li.wiki-tree-page, li.wiki-tree-folder').forEach((el) => {
+                  el.style.display = '';
+                });
+              }
+
+              const show = !q || hasVisibleChild || folderMatches;
+              folderLi.style.display = show ? '' : 'none';
+
+              if (details) {
+                if (q && show) {
+                  details.open = true;
+                } else if (!q) {
+                  const hasActive = details.getAttribute('data-has-active') === 'true';
+                  if (hasActive) details.open = true;
+                  else if (typeof savedState[key] === 'boolean') details.open = savedState[key];
+                }
+              }
+            });
+          });
+        }
+      }
+
+      initTree('desktop');
+      initTree('mobile');
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  #mobile-wiki-drawer > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    :global(html[data-wiki-sidebar='collapsed']) .wiki-layout-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    :global(html[data-wiki-sidebar='collapsed']) .wiki-desktop-sidebar {
+      display: none;
+    }
+  }
+</style>

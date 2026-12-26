@@ -1,0 +1,94 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SECTIONS } from '../../config/site';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const byYear = posts.reduce<Record<number, typeof posts>>((acc, post) => {
+  const year = post.data.pubDate.getFullYear();
+  acc[year] = acc[year] ?? [];
+  acc[year].push(post);
+  return acc;
+}, {});
+
+const years = Object.keys(byYear)
+  .map(Number)
+  .sort((a, b) => b - a);
+
+const formatDate = (d: Date) =>
+  d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+---
+
+<BaseLayout title="Blog" description="Reverse-chronological writing on software engineering, management, ML benchmarks, and interactive demos." noindex={!SECTIONS.blog}>
+  <div class="mb-10">
+    <h1 class="mb-2 text-[36px] font-semibold leading-[1.1] tracking-[-0.045em] sm:text-[42px]">
+      Blog
+    </h1>
+    <p class="m-0 max-w-[600px] text-[15.5px]" style="color: var(--ds-text-secondary);">
+      Reverse-chronological essays on software engineering, management, and hands-on ML experiments. Click any title to read the full post.
+    </p>
+  </div>
+
+  <div class="space-y-10">
+    {years.map((year) => (
+      <section>
+        <div class="mb-4 flex items-center gap-3">
+          <h2 class="m-0 font-mono text-[13px] font-medium" style="color: var(--ds-text-muted);">
+            {year}
+          </h2>
+          <div class="h-px flex-1" style="background-color: rgba(128, 128, 128, 0.14);" />
+        </div>
+
+        <div class="space-y-3">
+          {byYear[year].map((post) => (
+            <article class="ds-card-interactive p-5 sm:p-6">
+              <div class="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
+                <h3 class="m-0 text-[18px] font-semibold tracking-[-0.025em]">
+                  <a
+                    href={`/blog/${post.id}/`}
+                    class="ds-focusable rounded-[4px] no-underline hover:underline"
+                    style="color: var(--ds-text-primary); text-underline-offset: 4px;"
+                  >
+                    {post.data.title}
+                  </a>
+                </h3>
+                <time
+                  datetime={post.data.pubDate.toISOString()}
+                  class="shrink-0 font-mono text-[12px]"
+                  style="color: var(--ds-text-muted);"
+                >
+                  {formatDate(post.data.pubDate)}
+                </time>
+              </div>
+
+              <p class="mt-2 mb-3.5 text-[14.5px] leading-[1.6]" style="color: var(--ds-text-secondary);">
+                {post.data.description}
+              </p>
+
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {post.data.interactive && (
+                    <span class="ds-pill font-mono text-[11px]" style="color: var(--ds-text-primary);">
+                      <span class="ds-dot" style="background-color: var(--ds-blue);" />
+                      React Island
+                    </span>
+                  )}
+                  {post.data.tags.map((tag) => (
+                    <span class="ds-pill font-mono text-[11px]">{tag}</span>
+                  ))}
+                </div>
+
+                <a href={`/blog/${post.id}/`} class="ds-link text-[13px] font-medium">
+                  Read post →
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

@@ -1,0 +1,99 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SECTIONS } from '../../config/site';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+
+  return posts.map((post, idx) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      newer: idx > 0 ? posts[idx - 1] : null,
+      older: idx < posts.length - 1 ? posts[idx + 1] : null,
+    },
+  }));
+}
+
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+
+const formatDate = (d: Date) =>
+  d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+---
+
+<BaseLayout title={post.data.title} description={post.data.description} noindex={!SECTIONS.blog}>
+  <article class="mx-auto max-w-[720px]">
+    <div class="mb-6">
+      <a href="/blog/" class="ds-link inline-flex items-center gap-1.5 font-mono text-[12.5px]">
+        ← Back to Blog
+      </a>
+    </div>
+
+    <header class="mb-8 pb-6" style="box-shadow: 0 1px 0 0 rgba(128, 128, 128, 0.14);">
+      <div class="mb-3 flex flex-wrap items-center gap-2 font-mono text-[12px]" style="color: var(--ds-text-muted);">
+        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        {post.data.interactive && (
+          <>
+            <span>·</span>
+            <span class="inline-flex items-center gap-1.5" style="color: var(--ds-blue);">
+              <span class="ds-dot" style="background-color: var(--ds-blue);" />
+              Interactive React Island
+            </span>
+          </>
+        )}
+      </div>
+
+      <h1 class="mb-3 text-[32px] font-semibold leading-[1.12] tracking-[-0.04em] sm:text-[40px]">
+        {post.data.title}
+      </h1>
+
+      <p class="m-0 text-[16px] leading-[1.6]" style="color: var(--ds-text-secondary);">
+        {post.data.description}
+      </p>
+
+      <div class="mt-4 flex flex-wrap gap-1.5">
+        {post.data.tags.map((tag) => (
+          <span class="ds-pill font-mono text-[11px]">{tag}</span>
+        ))}
+      </div>
+    </header>
+
+    <div class="notebook-prose">
+      <Content />
+    </div>
+
+    {(newer || older) && (
+      <nav
+        class="mt-14 grid gap-4 pt-8 sm:grid-cols-2"
+        style="box-shadow: 0 -1px 0 0 rgba(128, 128, 128, 0.14);"
+        aria-label="Post pagination"
+      >
+        {newer ? (
+          <a href={`/blog/${newer.id}/`} class="ds-card-interactive ds-focusable p-4 no-underline">
+            <div class="font-mono text-[11px]" style="color: var(--ds-text-muted);">← Newer</div>
+            <div class="mt-1 text-[14px] font-medium" style="color: var(--ds-text-primary);">
+              {newer.data.title}
+            </div>
+          </a>
+        ) : (
+          <div />
+        )}
+
+        {older ? (
+          <a href={`/blog/${older.id}/`} class="ds-card-interactive ds-focusable p-4 text-right no-underline">
+            <div class="font-mono text-[11px]" style="color: var(--ds-text-muted);">Older →</div>
+            <div class="mt-1 text-[14px] font-medium" style="color: var(--ds-text-primary);">
+              {older.data.title}
+            </div>
+          </a>
+        ) : (
+          <div />
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>

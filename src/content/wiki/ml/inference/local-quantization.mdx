@@ -1,0 +1,37 @@
+---
+title: 'Local Quantization Notes'
+description: 'Memory math, GGUF vs MLX 4-bit trade-offs, and an interactive VRAM & decode speed estimator.'
+section: 'ML & AI'
+order: 1
+updatedDate: 2026-11-29
+status: 'growing'
+interactive: true
+---
+
+import QuantizationCalculator from '../../../../components/islands/QuantizationCalculator';
+
+## Quick Estimator
+
+Use this embedded React Island to check whether a model + context window fits comfortably in unified memory:
+
+<QuantizationCalculator client:visible />
+
+## Practical Rules of Thumb
+
+| Quant | Bytes / Param | Typical Quality Drop | Best Use |
+| :--- | :--- | :--- | :--- |
+| `FP16` | ~2.00 | Baseline | Reference runs & calibration |
+| `Q8_0` | ~1.06 | Negligible | Small models (7B–14B) |
+| `Q4_K_M` | ~0.58 | ~2–3% on hard reasoning | Daily local driver (32B) |
+| `MLX 4-bit` | ~0.56 | ~2–3% | Fastest Apple Silicon decode |
+
+## Running Locally with MLX
+
+```bash
+mlx_lm.generate \
+  --model mlx-community/Qwen2.5-Coder-32B-Instruct-4bit \
+  --max-tokens 1024 \
+  --temp 0.2
+```
+
+Notice that decode throughput is almost purely **memory-bandwidth bound**, whereas long prompt prefill is compute bound.

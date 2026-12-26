@@ -1,0 +1,31 @@
+---
+import { SECTIONS } from '../config/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-20 py-10" style="box-shadow: 0 -1px 0 0 rgba(128, 128, 128, 0.14);">
+  <div class="mx-auto flex max-w-[1120px] flex-col items-start justify-between gap-4 px-5 text-[13px] sm:flex-row sm:items-center sm:px-6" style="color: var(--ds-text-muted);">
+    <div class="flex items-center gap-2">
+      <span class="ds-dot" style="background-color: var(--ds-status-green);" aria-hidden="true"></span>
+      <span>© {year} Adam Barbato</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-4">
+      {SECTIONS.blog && (
+        <a href="/blog/" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">Blog</a>
+      )}
+      {SECTIONS.wiki && (
+        <a href="/wiki/" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">Wiki</a>
+      )}
+      {SECTIONS.projects && (
+        <a href="/projects/" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">Projects</a>
+      )}
+      {SECTIONS.benchmarks && (
+        <a href="/benchmarks/" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">Benchmarks</a>
+      )}
+      <a href="https://github.com/adambarbato" target="_blank" rel="noreferrer" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">GitHub</a>
+      <a href="https://linkedin.com/in/adambarbato" target="_blank" rel="noreferrer" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">LinkedIn</a>
+      <a href="mailto:adambbarbato@gmail.com" class="ds-focusable rounded px-1 hover:underline" style="color: var(--ds-text-secondary);">Email</a>
+    </div>
+  </div>
+</footer>

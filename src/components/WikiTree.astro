@@ -1,0 +1,84 @@
+---
+import type { WikiTreeNode } from '../lib/wikiTree';
+
+interface Props {
+  nodes: WikiTreeNode[];
+  level?: number;
+}
+
+const { nodes, level = 0 } = Astro.props;
+---
+
+<ul
+  class:list={[
+    'm-0 list-none p-0',
+    level === 0 ? 'space-y-1.5' : 'mt-1 ml-2.5 space-y-0.5 pl-2.5',
+  ]}
+  style={level > 0 ? 'box-shadow: -1px 0 0 0 rgba(128, 128, 128, 0.16);' : undefined}
+>
+  {nodes.map((node) =>
+    node.kind === 'folder' ? (
+      <li class="wiki-tree-folder" data-folder-key={node.key}>
+        <details
+          class="wiki-details group"
+          data-folder-key={node.key}
+          data-has-active={node.containsActive ? 'true' : 'false'}
+          open={level === 0 || node.containsActive}
+        >
+          <summary
+            class="ds-focusable flex cursor-pointer list-none items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 select-none hover:bg-[var(--ds-background-hover)]"
+            style={
+              level === 0
+                ? 'color: var(--ds-text-primary); font-size: 13px; font-weight: 500;'
+                : 'color: var(--ds-text-secondary); font-size: 12.5px; font-weight: 500;'
+            }
+          >
+            <span class="flex min-w-0 items-center gap-1.5">
+              <svg
+                class="wiki-chevron h-3.5 w-3.5 shrink-0 transition-transform duration-150"
+                style="color: var(--ds-text-muted);"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 3.5L10.5 8L6 12.5" />
+              </svg>
+              <span class="truncate">{node.label}</span>
+            </span>
+            {node.containsActive && (
+              <span class="ds-dot shrink-0" style="background-color: var(--ds-blue);" />
+            )}
+          </summary>
+
+          <Astro.self nodes={node.children} level={level + 1} />
+        </details>
+      </li>
+    ) : (
+      <li
+        class="wiki-tree-page"
+        data-wiki-title={`${node.entry.data.title} ${node.entry.data.description}`.toLowerCase()}
+      >
+        <a
+          href={`/wiki/${node.entry.id}/`}
+          class="ds-btn-ghost h-auto min-h-[29px] w-full justify-start px-2 py-1 text-[13px] leading-[1.35]"
+          data-active={node.isActive ? 'true' : 'false'}
+        >
+          <span class="truncate">{node.entry.data.title}</span>
+        </a>
+      </li>
+    )
+  )}
+</ul>
+
+<style>
+  .wiki-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .wiki-details[open] > summary .wiki-chevron {
+    transform: rotate(90deg);
+  }
+</style>

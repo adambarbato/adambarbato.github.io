@@ -1,0 +1,37 @@
+---
+title: 'Visualizing Softmax Temperature & Top-P in Practice'
+description: 'How sampling temperature and nucleus cutoffs reshape token probability distributions during LLM evaluations—with an interactive React Island.'
+pubDate: 2026-12-20
+tags: ['ML', 'Evals', 'Interactive']
+interactive: true
+---
+
+import SoftmaxPlayground from '../../components/islands/SoftmaxPlayground';
+
+When you run a model evaluation harness across dozens of tasks, two small decoding knobs—**temperature** and **top-p**—can quietly swing your pass rates more than prompt wording does.
+
+At `T = 0` (or near-zero), decoding collapses onto the single highest-logit token. That maximizes determinism for regression tests, but it hides whether a model was 94% confident or barely won a 51/49 coin flip.
+
+## Try It Directly
+
+This component below is an **Astro React Island** (`client:visible`): the rest of this blog post ships zero JavaScript, and React hydrates only this interactive block when it enters the viewport.
+
+<SoftmaxPlayground client:visible />
+
+## What to Watch For in Benchmarks
+
+1. **Report temperature alongside every score.** A `pass@1` score at `T = 0.0` measures greedy reliability; a `pass@5` score at `T = 0.7` measures solution diversity.
+2. **Avoid tuning both temperature and top-p at once.** Pick a single variance knob unless you have a strong reason to truncate the tail.
+3. **Log token logprobs when available.** Two models with identical Pass@1 can have dramatically different calibration under schema constraints.
+
+```python
+# Pin decoding settings inside your eval config
+EVAL_DEFAULTS = {
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "max_tokens": 2048,
+    "seed": 42,
+}
+```
+
+Next up in this series: measuring how quantization shifts tail probabilities on structured JSON tool calls.

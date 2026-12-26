@@ -1,0 +1,80 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const projects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+---
+
+<BaseLayout title="Projects" description="Selected software projects, open-source tools, and interactive demos built by Adam Barbato.">
+  <div class="mb-10">
+    <h1 class="mb-2 text-[36px] font-semibold leading-[1.1] tracking-[-0.045em] sm:text-[42px]">
+      Projects
+    </h1>
+    <p class="m-0 max-w-[600px] text-[15.5px]" style="color: var(--ds-text-secondary);">
+      Tools, open-source harnesses, and interactive experiments I've built. Click any project for architecture notes and links.
+    </p>
+  </div>
+
+  <div class="grid gap-5 sm:grid-cols-2">
+    {projects.map((project) => (
+      <article class="ds-card-interactive flex flex-col justify-between p-6">
+        <div>
+          <div class="mb-2.5 flex items-center justify-between gap-3">
+            <h2 class="m-0 text-[18px] font-semibold tracking-[-0.025em]">
+              <a
+                href={`/projects/${project.id}/`}
+                class="ds-focusable rounded no-underline hover:underline"
+                style="color: var(--ds-text-primary); text-underline-offset: 4px;"
+              >
+                {project.data.title}
+              </a>
+            </h2>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[11.5px]" style="color: var(--ds-text-secondary);">
+              <span class="ds-dot-lg" style={`background-color: var(--ds-status-${project.data.statusColor});`} />
+              {project.data.status}
+            </span>
+          </div>
+
+          <p class="m-0 text-[14px] leading-[1.6]" style="color: var(--ds-text-secondary);">
+            {project.data.tagline}
+          </p>
+
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            {project.data.stack.map((tech) => (
+              <span class="ds-pill font-mono text-[11px]">{tech}</span>
+            ))}
+          </div>
+        </div>
+
+        <div
+          class="mt-5 flex flex-wrap items-center justify-between gap-2 pt-4 text-[13px]"
+          style="box-shadow: 0 -1px 0 0 rgba(128, 128, 128, 0.12);"
+        >
+          <a href={`/projects/${project.id}/`} class="ds-link font-medium">
+            Details →
+          </a>
+          <div class="flex items-center gap-3">
+            {project.data.demoUrl && (
+              <a href={project.data.demoUrl} class="ds-link font-mono text-[12px]">
+                Demo ↗
+              </a>
+            )}
+            {project.data.repoUrl && (
+              <a
+                href={project.data.repoUrl}
+                target="_blank"
+                rel="noreferrer"
+                class="font-mono text-[12px] no-underline hover:underline"
+                style="color: var(--ds-text-secondary);"
+              >
+                Source ↗
+              </a>
+            )}
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+</BaseLayout>
